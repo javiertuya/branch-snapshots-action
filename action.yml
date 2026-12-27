@@ -50,7 +50,22 @@ runs:
         with:
           distribution: 'temurin'
           java-version: ${{ inputs.java-version }}
-          cache: 'maven'
+
+      # Restore-only maven cache: this job runs with -DskipTests and finishes before the test jobs,
+      # so saving the setup-java cache here would leave an incomplete cache for them.
+      # Restores the most recent setup-java maven cache (path and key prefix must match setup-java)
+      - name: Get maven cache parameters
+        id: maven-cache
+        shell: bash
+        run: |
+          echo "path=$HOME/.m2/repository" >> $GITHUB_OUTPUT
+          echo "prefix=setup-java-${RUNNER_OS}-${RUNNER_ARCH,,}-maven-" >> $GITHUB_OUTPUT
+      - name: Restore maven cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ steps.maven-cache.outputs.path }}
+          key: ${{ steps.maven-cache.outputs.prefix }}
+          restore-keys: ${{ steps.maven-cache.outputs.prefix }}
 
       - name: Rename version to <version number>-<branch name>-SNAPSHOT
         shell: bash
